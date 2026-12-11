@@ -1,4 +1,5 @@
 #include "texture.h"
+#include <utility>
 
 Texture::Texture(QObject *parent) : QObject(parent) {}
 
@@ -21,7 +22,7 @@ bool Texture::set_image(QImage i)
 {
   if (mutex.tryLock())
   {
-    image = i.copy();
+    image = std::move(i);
     mutex.unlock();
     m_revision++;
     return true;
