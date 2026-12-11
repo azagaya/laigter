@@ -35,16 +35,9 @@ signals:
   void selected_changed(BrushInterface *brush);
 };
 
-/* Moc bakes this into the plugin, so qobject_cast already refuses one built
- * against another version even before we look at the metadata. Bump it
- * together with LAIGTER_PLUGIN_API */
-#define BrushInterface_iid "org.azagaya.laigter.plugins.BrushInterface/3.0"
+#define BrushInterface_iid "org.azagaya.laigter.plugins.BrushInterface/4.0"
 
-/* Plugins put this number in their metadata.json and laigter only loads an
- * exact match, a newer plugin is as unusable as an older one. Bump it whenever
- * plugins built for the previous one stop working, like the qt6 port did.
- * A plugin can also say "dev" to skip the check while being worked on. */
-#define LAIGTER_PLUGIN_API 3
+#define LAIGTER_PLUGIN_API 4
 
 Q_DECLARE_INTERFACE(BrushInterface, BrushInterface_iid)
 

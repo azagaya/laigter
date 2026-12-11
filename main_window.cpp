@@ -344,7 +344,8 @@ void MainWindow::list_menu_action_triggered(QAction *action)
   else if (option == tr("Reset heightmap"))
   {
     bool success;
-    fs_watcher.removePath(p->get_heightmap_path());
+    if (!p->get_heightmap_path().isEmpty())
+      fs_watcher.removePath(p->get_heightmap_path());
     QImage height = il.loadImage(p->get_current_frame()->get_file_name(), &success);
     height = height.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
     p->loadHeightMap(p->get_name(), height);
@@ -1614,30 +1615,16 @@ void MainWindow::load_plugins(bool retry_disabled)
     }
     QFile(dir.absoluteFilePath(fileName)).copy(tmp.absoluteFilePath(fileName));
     QPluginLoader *pl = new QPluginLoader(tmp.absoluteFilePath(fileName));
-    /* A plugin built without a version says dev, and is taken as current. The
-     * variant also accepts the version as a number or as a string */
-    QVariant plugin_version =
-        pl->metaData().value("MetaData").toObject().value("version").toVariant();
 
-    /* Has to be an exact match. A newer plugin is just as unloadable as an
-     * older one, and calling into it crashes laigter before it even shows */
-    if (plugin_version.toString() != "dev" &&
-        plugin_version.toDouble() != LAIGTER_PLUGIN_API)
+    const QJsonValue apiVersion = pl->metaData().value("MetaData").toObject().value("version");
+    if (apiVersion.toVariant().toDouble() != LAIGTER_PLUGIN_API)
     {
-      /* Skip it, the one the user installed is not ours to delete. Keep going
-       * so one old plugin does not hide all the others */
-      QString version = plugin_version.isValid() ? plugin_version.toString() : tr("unknown");
-      qWarning() << fileName << "is built for plugin api" << version
-                 << "and laigter needs" << LAIGTER_PLUGIN_API << ", not loading it";
-      skipped_plugins << tr("%1 (built for plugin api %2)").arg(fileName, version);
-      pl->unload();
+      skipped_plugins << tr("%1 (incompatible plugin API %2)").arg(fileName, apiVersion.toVariant().toString());
       delete pl;
       QFile(tmp.absoluteFilePath(fileName)).remove();
       continue;
     }
 
-    /* Everything below runs plugin code. Leave the name on disk so that if it
-     * takes laigter down we know who did it on the next start */
     settings.setValue("loading_plugin", fileName);
     settings.sync();
 
@@ -1648,10 +1635,13 @@ void MainWindow::load_plugins(bool retry_disabled)
     }
     if (b == nullptr)
     {
-      qWarning() << fileName << "is not a laigter brush:" << pl->errorString();
-      skipped_plugins << tr("%1 (%2)").arg(fileName, pl->errorString());
+      qWarning() << fileName << "is not compatible with plugin api" << LAIGTER_PLUGIN_API << ":" << pl->errorString();
+      skipped_plugins << tr("%1 not compatible with plugin api %2").arg(fileName).arg(LAIGTER_PLUGIN_API);
+      pl->unload();
+      delete pl;
+      QFile(tmp.absoluteFilePath(fileName)).remove();
     }
-    if (b != nullptr)
+    else
     {
       ui->openGLPreviewWidget->currentBrush = b;
       b->setProcessor(processor);
@@ -1686,12 +1676,10 @@ void MainWindow::load_plugins(bool retry_disabled)
    * disappears looks like laigter is broken */
   if (!skipped_plugins.isEmpty())
   {
-    QMessageBox::warning(this, tr("Plugins not loaded"),
-                         tr("These plugins do not match this version of "
-                            "laigter and were skipped:\n\n%1\n\nGet a build "
-                            "made for plugin api %2.")
-                             .arg(skipped_plugins.join("\n"))
-                             .arg(LAIGTER_PLUGIN_API));
+    const QString message = tr("These plugins do not match this version of laigter and were skipped:\n\n%1\n\nGet a build made for plugin api %2.").arg(skipped_plugins.join("\n")).arg(LAIGTER_PLUGIN_API);
+    QTimer::singleShot(0, this, [this, message]() {
+      QMessageBox::warning(this, tr("Plugins not loaded"), message);
+    });
   }
 }
 

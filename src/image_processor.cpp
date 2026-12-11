@@ -1210,6 +1210,12 @@ void ImageProcessor::set_normal_overlay(QImage no)
   normal_mutex.unlock();
 }
 
+void ImageProcessor::set_normal_overlay_rect(QImage patch, QRect r)
+{
+  Q_UNUSED(r);
+  set_normal_overlay(patch);
+}
+
 QImage ImageProcessor::get_parallax_overlay()
 {
   sprite.get_image(TextureTypes::ParallaxOverlay, &parallaxOverlay);

@@ -22,6 +22,7 @@ public:
   virtual QImage get_heightmap_overlay() = 0;
 
   virtual void set_normal_overlay(QImage no) = 0;
+  virtual void set_normal_overlay_rect(QImage patch, QRect r) = 0;
   virtual void set_texture_overlay(QImage to) = 0;
   virtual void set_occlussion_overlay(QImage oo) = 0;
   virtual void set_parallax_overlay(QImage po) = 0;

@@ -39,6 +39,8 @@
 
 #include "src/cimg.h"
 
+#include <atomic>
+
 enum class ProcessedImage
 {
   Raw,
@@ -171,6 +173,7 @@ public:
   bool diffuse_updated = true, normal_updated = true, specular_updated = true, parallax_updated = true, occlussion_updated = true;
 
   int normal_counter, parallax_counter, specular_counter, occlussion_counter;
+  std::atomic<int> tiling_generation{0};
 
   // These will only be used in the cli interface for now, to avoid calculating maps that wont be exported.
 
@@ -234,6 +237,15 @@ private:
   cimg_library::CImg<float> m_gray;
   cimg_library::CImg<float> m_height_ov;
 
+  QImage m_generated_normal;
+  quint64 m_generated_normal_rev = 0;
+  bool m_normal_composed = false;
+  void publish_generated_normal();
+  void compose_normal(const QList<QRect> &rlist);
+
+  QRect m_normal_overlay_dirty;
+  QMutex overlay_dirty_mutex;
+
   double occlusion_contrast;
   double parallax_contrast;
   double specular_contrast;
@@ -277,6 +289,7 @@ private:
   int current_heightmap_id = -1;
 
   int h_frames = 1, v_frames = 1;
+  bool m_neighbours_identical = false;
 
   /* Frame id to neighbour frame ids, row major (y * 3 + x), for presets */
   QHash<int, QVector<int>> tile_neighbours;
@@ -284,6 +297,10 @@ private:
 public:
   /* Not assigned yet, since -1 is already the empty frame */
   static constexpr int NeighbourUnset = -2;
+
+  QImage get_generated_normal();
+  quint64 get_generated_normal_revision();
+  void ensure_normal_composed();
 
   explicit ImageProcessor(QObject *parent = nullptr);
   QImage *get_normal();
@@ -323,6 +340,8 @@ public:
   void calculate_specular();
   void set_heightmap_overlay(QImage ho) override;
   void set_normal_overlay(QImage no) override;
+  void set_normal_overlay_rect(QImage patch, QRect r) override;
+  QRect take_normal_overlay_dirty();
   void set_occlussion_overlay(QImage oo) override;
   void set_parallax_overlay(QImage po) override;
   void set_specular_overlay(QImage so) override;
