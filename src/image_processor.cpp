@@ -939,7 +939,7 @@ void ImageProcessor::generate_normal_map(bool updateEnhance, bool updateBump, bo
         nb = nb * (1 - a) + (b)*a;
         norm = sqrtf(nr * nr + ng * ng + nb * nb);
 
-        if (nr)
+        if (norm > 0.0f)
         {
           m_normal(x, y, 0, 0) = 255.0 * (nr / norm * 0.5 + 0.5);
           m_normal(x, y, 0, 1) = 255.0 * (ng / norm * 0.5 + 0.5);
